@@ -36,7 +36,7 @@ export function registerGasReadTools(registerTool) {
     type: "function",
     function: {
       name: "gas_sheets_read",
-      description: "接続されたGASを通じてGoogle Sheetsの指定範囲を読み取ります。読み取り専用。spreadsheetIdとrangeが必要です。",
+      description: "ユーザーが明示的にGoogle Sheetsの読み取りを依頼した場合にだけ使います。ウェブ検索には使わないでください。接続されたGASを通じてGoogle Sheetsの指定範囲を読み取ります。読み取り専用。spreadsheetIdとrangeが必要です。",
       parameters: schema({
         scope: scopeSchema,
         spreadsheetId: idSchema,
@@ -51,7 +51,7 @@ export function registerGasReadTools(registerTool) {
     type: "function",
     function: {
       name: "gas_sheets_search",
-      description: "Google Sheets内の文字列を検索します。spreadsheetIdと検索語が必要です。読み取り専用。",
+      description: "ユーザーが明示的にGoogle Sheets内の検索を依頼した場合にだけ使います。ウェブ検索には使わないでください。Google Sheets内の文字列を検索します。spreadsheetIdと検索語が必要です。読み取り専用。",
       parameters: schema({
         scope: scopeSchema,
         spreadsheetId: idSchema,
@@ -67,7 +67,7 @@ export function registerGasReadTools(registerTool) {
     type: "function",
     function: {
       name: "gas_sheets_info",
-      description: "Google Sheetsのシート名や構造などの情報を取得します。読み取り専用。",
+      description: "ユーザーが明示的にGoogle Sheetsの情報を依頼した場合にだけ使います。ウェブ検索には使わないでください。Google Sheetsのシート名や構造などの情報を取得します。読み取り専用。",
       parameters: schema({ scope: scopeSchema, spreadsheetId: idSchema }, ["spreadsheetId"])
     }
   }, (args, context) => callGas(args, context, "sheets.info", {
@@ -78,7 +78,7 @@ export function registerGasReadTools(registerTool) {
     type: "function",
     function: {
       name: "gas_drive_search",
-      description: "Google Driveのファイルを検索します。読み取り専用。検索語を指定してください。",
+      description: "ユーザーが明示的にGoogle Driveのファイル検索を依頼した場合にだけ使います。ウェブ検索には使わないでください。Google Driveのファイルを検索します。読み取り専用。検索語を指定してください。",
       parameters: schema({
         scope: scopeSchema,
         query: querySchema,
@@ -93,7 +93,7 @@ export function registerGasReadTools(registerTool) {
     type: "function",
     function: {
       name: "gas_drive_info",
-      description: "Google Driveファイルの名前、種類、更新日時などの情報を取得します。読み取り専用。",
+      description: "ユーザーが明示的にGoogle Driveのファイル情報を依頼した場合にだけ使います。ウェブ検索には使わないでください。Google Driveファイルの名前、種類、更新日時などの情報を取得します。読み取り専用。",
       parameters: schema({ scope: scopeSchema, fileId: idSchema }, ["fileId"])
     }
   }, (args, context) => callGas(args, context, "drive.info", { fileId: args.fileId }));
@@ -102,7 +102,7 @@ export function registerGasReadTools(registerTool) {
     type: "function",
     function: {
       name: "gas_drive_read",
-      description: "Google Drive上の対応ファイルの内容を読み取ります。読み取り専用。fileIdが必要です。",
+      description: "ユーザーが明示的にGoogle Driveのファイル読み取りを依頼した場合にだけ使います。ウェブ検索には使わないでください。Google Drive上の対応ファイルの内容を読み取ります。読み取り専用。fileIdが必要です。",
       parameters: schema({
         scope: scopeSchema,
         fileId: idSchema,
@@ -117,7 +117,7 @@ export function registerGasReadTools(registerTool) {
     type: "function",
     function: {
       name: "gas_calendar_list",
-      description: "Google Calendarの予定を期間指定で取得します。読み取り専用。",
+      description: "ユーザーが明示的にGoogle Calendarの予定を依頼した場合にだけ使います。ウェブ検索には使わないでください。Google Calendarの予定を期間指定で取得します。読み取り専用。",
       parameters: schema({
         scope: scopeSchema,
         calendarId: { type: "string", maxLength: 300 },
@@ -137,7 +137,7 @@ export function registerGasReadTools(registerTool) {
     type: "function",
     function: {
       name: "gas_calendar_search",
-      description: "Google Calendarの予定をキーワード検索します。読み取り専用。",
+      description: "ユーザーが明示的にGoogle Calendarの予定を依頼した場合にだけ使います。ウェブ検索には使わないでください。Google Calendarの予定をキーワード検索します。読み取り専用。",
       parameters: schema({
         scope: scopeSchema,
         query: querySchema,

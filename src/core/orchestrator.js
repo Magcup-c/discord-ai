@@ -112,7 +112,9 @@ export async function runAgent({ env, messages, context = {} }) {
           }
         } catch (error) {
           console.error(`Tool execution failed [${name || "unknown"}]:`, error);
-          result = { error: "このツールを実行できませんでした。引数、権限、設定を確認してください。" };
+          result = { error: name?.startsWith("gas_")
+            ? "このツールを実行できませんでした。GASが接続されていない可能性があります。ウェブ検索が目的なら web_search を使ってください。"
+            : "このツールを実行できませんでした。引数、権限、設定を確認してください。" };
         }
       }
 
