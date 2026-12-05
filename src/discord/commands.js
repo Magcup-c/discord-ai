@@ -303,7 +303,7 @@ export async function handleApplicationCommand(interaction, env) {
         : env.OPENAI_COMPATIBLE_VISION_MODEL || env.OPENAI_COMPATIBLE_MODEL || "gpt-4.1-mini"
       : undefined;
     const [gasConnections, googleConnections] = await Promise.all([
-      listGasConnections(env.DB, userId).catch(() => []),
+      listGasConnections(env.DB, env, userId).catch(() => []),
       listUserConnections(env.DB, userId).catch(() => [])
     ]);
     const allowedToolsForAsk = filterAskTools(ALLOWED_TOOLS, {
