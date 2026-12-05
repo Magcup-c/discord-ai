@@ -29,7 +29,7 @@ registerTool({
   type: "function",
   function: {
     name: "web_search",
-    description: "ウェブ検索を行い、検索結果を返します。各結果のcitation_indexを回答中の出典番号として引用してください。",
+    description: "インターネット上の一般情報（ニュース、知識、最新情報など）をウェブ検索します。『検索して』『調べて』と言われたときの既定はこのツールです。Google Drive / Google Calendar / Google Sheets の検索には使わないでください。各結果のcitation_indexを回答中の出典番号として引用してください。",
     parameters: {
       type: "object",
       properties: {
@@ -61,7 +61,7 @@ registerTool({
   type: "function",
   function: {
     name: "google_search",
-    description: "ユーザー本人が連携したGoogle DriveまたはGoogle Calendarを読み取り検索します。Google未連携の場合は利用できません。",
+    description: "ユーザーが明示的に『自分のGoogle Drive / Google Calendarを検索して』と依頼した場合にだけ使います。ウェブ検索には使わないでください。Google未連携の場合は利用できません。",
     parameters: {
       type: "object",
       properties: {
