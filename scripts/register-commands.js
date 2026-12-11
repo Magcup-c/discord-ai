@@ -20,7 +20,8 @@ const commands = [
     description: "外部サービスの個人アカウントを連携します",
     options: [
       choiceOption("provider", "連携するサービス", [
-        { name: "Google", value: "google" }
+        { name: "Google", value: "google" },
+        { name: "GitHub", value: "github" }
       ])
     ]
   },
@@ -33,7 +34,8 @@ const commands = [
     description: "外部サービスとの個人連携を解除します",
     options: [
       choiceOption("provider", "切断するサービス", [
-        { name: "Google", value: "google" }
+        { name: "Google", value: "google" },
+        { name: "GitHub", value: "github" }
       ])
     ]
   },
@@ -43,6 +45,26 @@ const commands = [
     options: [
       stringOption("prompt", "質問や依頼", true, { max_length: 1500 }),
       { type: 11, name: "image", description: "解析する画像（JPEG・PNG・WebP、10MB以下）", required: false }
+    ]
+  },
+  {
+    name: "github",
+    description: "GitHub連携を管理し、リポジトリやIssueを検索します（読み取り専用）",
+    options: [
+      { type: 1, name: "connect", description: "GitHubアカウントを接続します" },
+      { type: 1, name: "disconnect", description: "GitHub連携を解除します" },
+      { type: 1, name: "status", description: "GitHubの接続状態を確認します" },
+      { type: 1, name: "repos", description: "自分のリポジトリ一覧を表示します" },
+      {
+        type: 1, name: "search", description: "GitHubのリポジトリ・Issueを検索します",
+        options: [
+          choiceOption("kind", "検索対象", [
+            { name: "リポジトリ", value: "repo" },
+            { name: "Issue", value: "issue" }
+          ]),
+          stringOption("query", "検索キーワード", true, { max_length: 200 })
+        ]
+      }
     ]
   },
   {
