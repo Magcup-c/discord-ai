@@ -178,6 +178,12 @@ Groqを使う場合、既定の画像モデルは `qwen/qwen3.8-27b` です。�
 
 Google OAuthの設定、Cloudflare Secrets、D1 migration、利用できるGoogle APIの範囲は [Google OAuthセットアップガイド](docs/google-oauth-setup.md) を参照してください。
 
+## GitHub個人アカウント連携
+
+GitHub OAuth Appの設定、Cloudflare Secrets、D1 migration（0005）、利用できるGitHub APIの範囲は [GitHub OAuthセットアップガイド](docs/github-oauth-setup.md) を参照してください。
+
+`/github connect` で連携し、`/github repos` で自分のリポジトリ一覧、`/github search` でリポジトリ・Issue検索ができます。`/ask` からは `github_search_repos` / `github_search_issues` が使えます（GitHub未連携の場合は除外されます）。/ask では公開リポジトリ・公開Issueのみ扱い、プライベートなものは /github コマンド（自分だけ表示）で確認してください。GitHub連携は読み取り専用です。リポジトリの作成・Issueの作成・コメントなどの書き込み操作は実装していません。なお、GitHub OAuth Appの `repo` スコープは読み取り専用スコープではないため、コード側で読み取り系エンドポイントしか呼ばないことで読み取り専用を実現しています。
+
 ## 便利な計算コマンド
 
 - `/calculate expression:` — 数式を計算します。例：`/calculate expression:(12 + 5) * 3`

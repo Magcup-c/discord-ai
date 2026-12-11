@@ -218,7 +218,7 @@ export async function getGoogleAccessToken(db, env, userId) {
 export async function listUserConnections(db, userId) {
   if (!db || !userId) return [];
   const result = await db.prepare(
-    "SELECT provider, email, scopes, created_at, updated_at FROM oauth_connections WHERE user_id = ? ORDER BY provider"
+    "SELECT provider, provider_subject, email, scopes, created_at, updated_at FROM oauth_connections WHERE user_id = ? ORDER BY provider"
   ).bind(userId).all();
   return result.results || [];
 }

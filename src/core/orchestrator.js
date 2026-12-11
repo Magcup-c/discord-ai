@@ -51,16 +51,48 @@ function appendSearchReferences(answer, sources, force = false) {
 async function callAndTrack({ env, messages, tools, context }) {
   const response = await callLLM({ env, messages, tools, model: context.model });
   if (context.userId && env.DB) {
-    const usage = response.usage || {};
-    await recordUsage(env.DB, {
-      userId: context.userId,
-      provider: (env.LLM_PROVIDER || "groq").toLowerCase(),
-      model: response.model || context.model || env.GROQ_MODEL || env.OPENAI_COMPATIBLE_MODEL || "unknown",
-      promptTokens: usage.prompt_tokens ?? usage.input_tokens ?? 0,
-      completionTokens: usage.completion_tokens ?? usage.output_tokens ?? 0
-    });
+    // Usage recording is best-effort: a failure here must never lose the answer.
+    try {
+      const usage = response.usage || {};
+      await recordUsage(env.DB, {
+        userId: context.userId,
+        provider: (env.LLM_PROVIDER || "groq").toLowerCase(),
+        model: response.model || context.model || env.GROQ_MODEL || env.OPENAI_COMPATIBLE_MODEL || "unknown",
+        promptTokens: usage.prompt_tokens ?? usage.input_tokens ?? 0,
+        completionTokens: usage.completion_tokens ?? usage.output_tokens ?? 0
+      });
+    } catch (error) {
+      console.error("Could not record API usage:", error);
+    }
   }
   return response;
+}
+
+// Classify an /ask failure into a user-facing, cause-specific message.
+// Exported so it can be unit-tested without driving Discord or the LLM.
+export function describeAskError(error) {
+  const message = String(error?.message || "");
+  const statusFromMessage = /status\s+(\d{3})/.exec(message)?.[1];
+  const status = typeof error?.status === "number"
+    ? error.status
+    : statusFromMessage ? Number(statusFromMessage) : null;
+
+  if (message.includes("LLM provider configuration is incomplete") || error?.code === "LLM_CONFIG_INCOMPLETE") {
+    return "LLMの設定が不完全です。管理者に APIキー / モデル設定を確認してもらってください。";
+  }
+  if (status === 429) {
+    return "AIサービスが混み合っています。少し待ってからもう一度お試しください。";
+  }
+  if (error?.name === "TimeoutError" || error?.code === "LLM_TIMEOUT" || /timed?\s?out/i.test(message)) {
+    return "AIサービスへの接続に失敗しました。少し待ってからもう一度お試しください。";
+  }
+  if (status !== null && status >= 500 && status <= 599) {
+    return "AIサービスへの接続に失敗しました。少し待ってからもう一度お試しください。";
+  }
+  if (message.includes("AI response is empty")) {
+    return "AIからの応答が空でした。もう一度お試しください。";
+  }
+  return "質問の処理中にエラーが発生しました。もう一度お試しください。";
 }
 
 export async function runAgent({ env, messages, context = {} }) {

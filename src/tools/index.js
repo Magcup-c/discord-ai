@@ -4,6 +4,7 @@ import { getWeather } from "./weather.js";
 import { searchWeb } from "./web-search.js";
 import { calculate } from "./calculator.js";
 import { googleSearch } from "./google-search.js";
+import { searchGitHubRepos, searchGitHubIssues } from "./github.js";
 import {
   percentage, statistics, unitConvert, jsonFormat, jsonValidate,
   csvParse, csvToJson, dateDifference
@@ -74,6 +75,39 @@ registerTool({
   }
 }, googleSearch);
 
+
+registerTool({
+  type: "function",
+  function: {
+    name: "github_search_repos",
+    description: "ユーザーが明示的に GitHub のリポジトリ検索を依頼した場合にだけ使う。ウェブ検索には使わない。GitHub未連携の場合は利用できない。読み取り専用。",
+    parameters: {
+      type: "object",
+      properties: {
+        query: { type: "string", minLength: 1, maxLength: 200, description: "検索したい内容" }
+      },
+      required: ["query"],
+      additionalProperties: false
+    }
+  }
+}, searchGitHubRepos);
+
+registerTool({
+  type: "function",
+  function: {
+    name: "github_search_issues",
+    description: "ユーザーが明示的に GitHub のIssue検索を依頼した場合にだけ使う。ウェブ検索には使わない。GitHub未連携の場合は利用できない。読み取り専用。",
+    parameters: {
+      type: "object",
+      properties: {
+        query: { type: "string", minLength: 1, maxLength: 200, description: "検索したい内容" },
+        repo: { type: "string", minLength: 1, maxLength: 200, description: "対象リポジトリ（owner/repo形式。任意）" }
+      },
+      required: ["query"],
+      additionalProperties: false
+    }
+  }
+}, searchGitHubIssues);
 
 registerTool({
   type: "function",
