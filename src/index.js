@@ -1,6 +1,7 @@
 import "./tools/index.js";
 import { handleInteraction } from "./discord/interactions.js";
 import { handleGoogleOAuthCallback } from "./integrations/google-oauth.js";
+import { handleGitHubOAuthCallback } from "./integrations/github-oauth.js";
 import { handleD1EncryptionMigration } from "./database/encryption-migration.js";
 
 export default {
@@ -16,6 +17,13 @@ export default {
 
     if (url.pathname === "/admin/encrypt-d1") {
       return handleD1EncryptionMigration(request, env);
+    }
+
+    if (url.pathname === "/oauth/github/callback") {
+      if (request.method !== "GET") {
+        return new Response("Method not allowed", { status: 405, headers: { Allow: "GET" } });
+      }
+      return handleGitHubOAuthCallback(request, env);
     }
 
     if (url.pathname === "/oauth/google/callback") {
