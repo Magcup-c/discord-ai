@@ -63,13 +63,13 @@ npx wrangler d1 migrations apply discord-ai-db --remote
 
 GitHub OAuth Appのclassicスコープには「リポジトリ読み取り専用」のスコープがありません。`repo` は読み取りと書き込みの両方を含むスコープです。そのため、このBotではスコープだけに頼らず、コード側で読み取り系エンドポイント（リポジトリ検索、Issue検索、自分のリポジトリ一覧、ユーザー情報取得）しか呼ばず、書き込み操作を実装しないことで読み取り専用を実現しています。書き込みが必要になった場合は、スコープと操作ごとの確認ステップを別途設計してから追加してください。
 
-GitHubは通常refresh tokenを返さないため、保存したaccess tokenをそのまま使い、期限切れの概念を持ちません（`expires_at` はNULL）。トークンが無効になった場合は再接続してください。
+GitHubは通常refresh tokenを返さないため、返されない場合は保存したaccess tokenをそのまま使い、期限なしとして扱います（`expires_at` はNULL）。`expires_in` / `refresh_token` が返される場合はそれらを保存し、期限切れが近づいたら自動で更新します。更新できない期限切れ（refresh tokenがない場合など）は再接続が必要です。トークンが無効になった場合は再接続してください。
 
 切断時にGitHub側の認可を取り消す汎用的なrevocationエンドポイントはこのフローにはないため、`/github disconnect` はD1からトークンを削除するだけです。GitHub側の認可も取り消したい場合は、GitHubの **Settings > Applications > Authorized OAuth Apps** から取り消してください。
 
 ## AIツール
 
-`github_search_repos` と `github_search_issues` は、ユーザーが明示的に「GitHubのリポジトリ/Issueを検索して」と依頼した場合にだけ使います。ウェブ検索には使いません。GitHub未連携の場合は `/ask` のツール一覧から除外されます。
+`github_search_repos` と `github_search_issues` は、ユーザーが明示的に「GitHubのリポジトリ/Issueを検索して」と依頼した場合にだけ使います。ウェブ検索には使いません。GitHub未連携の場合は `/ask` のツール一覧から除外されます。/ask では公開リポジトリ・公開Issueのみ扱い、プライベートなものは /github コマンド（自分だけ表示）で確認してください。
 
 検索結果はAIモデルに渡るため、ユーザーがGitHubから許可した情報がAIプロバイダーに送信される点をアプリのプライバシー説明に明記してください。
 

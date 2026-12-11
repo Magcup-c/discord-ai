@@ -125,19 +125,25 @@ export async function handleGitHubOAuthCallback(request, env) {
     const identity = await fetchGitHubIdentity(tokens.access_token);
 
     const accessCiphertext = await encryptSecret(tokens.access_token, env);
-    // GitHub OAuth tokens do not carry a refresh token or an expiry in the
-    // usual case, so expires_at stays NULL (the column is nullable).
+    // GitHub usually returns no refresh token or expiry, but when it does,
+    // save them so the access token can be refreshed automatically.
+    const refreshCiphertext = tokens.refresh_token
+      ? await encryptSecret(tokens.refresh_token, env)
+      : null;
+    const expiresAt = typeof tokens.expires_in === "number"
+      ? new Date(Date.now() + Math.max(60, Number(tokens.expires_in)) * 1000).toISOString()
+      : null;
     await env.DB.prepare(
       `INSERT INTO oauth_connections
         (user_id, provider, provider_subject, email, access_token_ciphertext,
          refresh_token_ciphertext, expires_at, scopes, created_at, updated_at)
-       VALUES (?, 'github', ?, ?, ?, NULL, NULL, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+       VALUES (?, 'github', ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
        ON CONFLICT(user_id, provider) DO UPDATE SET
          provider_subject = excluded.provider_subject,
          email = excluded.email,
          access_token_ciphertext = excluded.access_token_ciphertext,
-         refresh_token_ciphertext = NULL,
-         expires_at = NULL,
+         refresh_token_ciphertext = excluded.refresh_token_ciphertext,
+         expires_at = excluded.expires_at,
          scopes = excluded.scopes,
          updated_at = CURRENT_TIMESTAMP`
     ).bind(
@@ -145,6 +151,8 @@ export async function handleGitHubOAuthCallback(request, env) {
       identity.subject,
       identity.email,
       accessCiphertext,
+      refreshCiphertext,
+      expiresAt,
       JSON.stringify(GITHUB_SCOPES)
     ).run();
 
@@ -161,13 +169,68 @@ export async function handleGitHubOAuthCallback(request, env) {
   }
 }
 
+const GITHUB_RECONNECT_ERROR = "GitHubのトークンの有効期限が切れました。/github connect で再接続してください。";
+
+async function refreshGitHubAccessToken(db, env, userId, connection) {
+  let refreshToken = null;
+  try {
+    refreshToken = connection.refresh_token_ciphertext
+      ? await decryptSecret(connection.refresh_token_ciphertext, env)
+      : null;
+  } catch {
+    refreshToken = null;
+  }
+  if (!refreshToken) throw new Error(GITHUB_RECONNECT_ERROR);
+
+  let response;
+  let data = {};
+  try {
+    response = await fetch(GITHUB_TOKEN_ENDPOINT, {
+      method: "POST",
+      headers: { accept: "application/json", "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: env.GITHUB_CLIENT_ID,
+        client_secret: env.GITHUB_CLIENT_SECRET,
+        grant_type: "refresh_token",
+        refresh_token: refreshToken
+      })
+    });
+    data = await response.json().catch(() => ({}));
+  } catch (error) {
+    console.error("GitHub token refresh failed:", error);
+    throw new Error(GITHUB_RECONNECT_ERROR);
+  }
+  if (!response.ok || !data.access_token) {
+    console.error("GitHub token refresh failed:", response.status);
+    throw new Error(GITHUB_RECONNECT_ERROR);
+  }
+
+  const accessCiphertext = await encryptSecret(data.access_token, env);
+  const refreshCiphertext = data.refresh_token
+    ? await encryptSecret(data.refresh_token, env)
+    : connection.refresh_token_ciphertext;
+  const expiresAt = typeof data.expires_in === "number"
+    ? new Date(Date.now() + Math.max(60, Number(data.expires_in)) * 1000).toISOString()
+    : connection.expires_at || null;
+  await db.prepare(
+    `UPDATE oauth_connections
+       SET access_token_ciphertext = ?, refresh_token_ciphertext = ?, expires_at = ?, updated_at = CURRENT_TIMESTAMP
+     WHERE user_id = ? AND provider = 'github'`
+  ).bind(accessCiphertext, refreshCiphertext, expiresAt, userId).run();
+  return data.access_token;
+}
+
 export async function getGitHubAccessToken(db, env, userId) {
   if (!db || !userId) throw new Error("User context is required");
   const connection = await db.prepare(
-    "SELECT access_token_ciphertext FROM oauth_connections WHERE user_id = ? AND provider = 'github'"
+    "SELECT access_token_ciphertext, refresh_token_ciphertext, expires_at FROM oauth_connections WHERE user_id = ? AND provider = 'github'"
   ).bind(userId).first();
   if (!connection) throw new Error("GitHubが接続されていません。/github connect で接続してください。");
-  return decryptSecret(connection.access_token_ciphertext, env);
+  if (!connection.expires_at || Date.parse(connection.expires_at) > Date.now() + 60_000) {
+    return decryptSecret(connection.access_token_ciphertext, env);
+  }
+  if (!connection.refresh_token_ciphertext) throw new Error(GITHUB_RECONNECT_ERROR);
+  return refreshGitHubAccessToken(db, env, userId, connection);
 }
 
 export async function getGitHubIdentity(db, env, userId) {

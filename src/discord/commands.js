@@ -300,11 +300,11 @@ export async function handleApplicationCommand(interaction, env) {
       if (typeof query !== "string" || !query.trim()) return "検索キーワードを入力してください。";
       try {
         if (kind === "repo") {
-          const result = await searchGitHubRepos({ query: query.trim() }, { env, userId });
+          const result = await searchGitHubRepos({ query: query.trim() }, { env, userId }, { includePrivate: true });
           if (!result.results.length) return "リポジトリが見つかりませんでした。";
           return ["**GitHubリポジトリ検索結果**", ...result.results.map(item => `• **${item.full_name}** ★${item.stars} — ${item.url}${item.description ? `\n  ${item.description}` : ""}`)].join("\n").slice(0, 1900);
         }
-        const result = await searchGitHubIssues({ query: query.trim() }, { env, userId });
+        const result = await searchGitHubIssues({ query: query.trim() }, { env, userId }, { includePrivate: true });
         if (!result.results.length) return "Issueが見つかりませんでした。";
         return ["**GitHub Issue検索結果**", ...result.results.map(item => `• **${item.repo} #${item.number}** [${item.state}] ${item.title} — ${item.url}`)].join("\n").slice(0, 1900);
       } catch (error) {
