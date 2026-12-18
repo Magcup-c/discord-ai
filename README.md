@@ -113,6 +113,14 @@ Cloudflare Workers 上で動作する、Groq / OpenAI 互換 API 対応の拡張
 
 7. Discord Developer Portal の **Interactions Endpoint URL** に、デプロイ先の `https://<worker-domain>/interactions` を設定します。保存時に Discord の PING 検証が行われます。
 
+## 自動デプロイ
+
+`main` ブランチへマージ（push）すると、GitHub Actions がテストを実行し、通った場合に Cloudflare Worker へ自動でデプロイします。手動実行（workflow_dispatch）もできます。
+
+自動化されるのはデプロイのみです。D1マイグレーションの適用と Discord スラッシュコマンドの再登録は自動化していないため、必要なときは手動で実行してください。
+
+初回だけ、GitHub リポジトリの Secrets に `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` の登録が必要です。詳しくは [自動デプロイのセットアップ](docs/deploy-automation.md) を参照してください。
+
 ## ローカル開発
 
 ```bash
